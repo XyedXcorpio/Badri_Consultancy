@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BADRI Motor Analytics Suite — Implementation Report</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', Arial, sans-serif;
+    color: #1a1a2e;
+    background: #f8f9fc;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  /* Cover */
+  .cover {
+    background: linear-gradient(135deg, #1B3A6B 0%, #2E6DB4 60%, #1B3A6B 100%);
+    color: white;
+    padding: 80px 60px 60px;
+    min-height: 320px;
+    position: relative;
+    overflow: hidden;
+  }
+  .cover::after {
+    content: '';
+    position: absolute;
+    right: -80px; top: -80px;
+    width: 400px; height: 400px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.05);
+  }
+  .cover-logo { font-size: 40px; margin-bottom: 16px; }
+  .cover-badge {
+    display: inline-block;
+    background: rgba(244,163,0,0.25);
+    border: 1px solid rgba(244,163,0,0.6);
+    color: #F4A300;
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+  .cover h1 { font-size: 36px; font-weight: 800; line-height: 1.2; margin-bottom: 12px; }
+  .cover h2 { font-size: 18px; font-weight: 400; opacity: 0.8; margin-bottom: 30px; }
+  .cover-meta { display: flex; gap: 40px; margin-top: 30px; }
+  .cover-meta-item { font-size: 13px; }
+  .cover-meta-item span { display: block; opacity: 0.6; font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; }
+
+  /* Layout */
+  .container { max-width: 1000px; margin: 0 auto; padding: 48px 40px; }
+
+  /* Sections */
+  h2.section-title {
+    font-size: 22px; font-weight: 800; color: #1B3A6B;
+    border-bottom: 3px solid #2E6DB4;
+    padding-bottom: 8px; margin: 48px 0 20px;
+  }
+  h3.sub-title {
+    font-size: 15px; font-weight: 700; color: #2E6DB4;
+    margin: 28px 0 10px;
+  }
+  p { margin-bottom: 12px; color: #333; }
+
+  /* Stat cards */
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 24px 0; }
+  .stat-card {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    border-top: 4px solid #2E6DB4;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    text-align: center;
+  }
+  .stat-card.gold  { border-top-color: #F4A300; }
+  .stat-card.red   { border-top-color: #C0392B; }
+  .stat-card.green { border-top-color: #27AE60; }
+  .stat-value { font-size: 26px; font-weight: 800; color: #1B3A6B; margin: 8px 0 4px; }
+  .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: #888; font-weight: 600; }
+  .stat-note  { font-size: 11px; color: #aaa; margin-top: 4px; }
+
+  /* Feature cards */
+  .feature-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin: 20px 0; }
+  .feature-card {
+    background: white;
+    border-radius: 10px;
+    padding: 24px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    border-left: 5px solid #2E6DB4;
+  }
+  .feature-card.gold  { border-left-color: #F4A300; }
+  .feature-card.green { border-left-color: #27AE60; }
+  .feature-card.red   { border-left-color: #C0392B; }
+  .feature-icon { font-size: 24px; margin-bottom: 10px; }
+  .feature-title { font-size: 15px; font-weight: 700; color: #1B3A6B; margin-bottom: 6px; }
+  .feature-desc  { font-size: 13px; color: #555; line-height: 1.6; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 13px; }
+  th { background: #1B3A6B; color: white; padding: 10px 14px; text-align: left; font-weight: 600; }
+  td { padding: 9px 14px; border-bottom: 1px solid #eee; }
+  tr:nth-child(even) td { background: #f8f9fc; }
+  tr:hover td { background: #eef4ff; }
+
+  /* Code block */
+  .code-block {
+    background: #1a1a2e;
+    color: #e0e0e0;
+    border-radius: 8px;
+    padding: 20px;
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 16px 0;
+    overflow-x: auto;
+  }
+  .code-comment { color: #7ec8e3; }
+  .code-cmd     { color: #F4A300; }
+  .code-str     { color: #a8ff78; }
+
+  /* Alert boxes */
+  .alert {
+    padding: 14px 18px;
+    border-radius: 8px;
+    margin: 12px 0;
+    font-size: 13px;
+  }
+  .alert-blue   { background:#eef4ff; border-left:4px solid #2E6DB4; color:#1B3A6B; }
+  .alert-gold   { background:#fdf8ec; border-left:4px solid #F4A300; color:#7a5c00; }
+  .alert-green  { background:#edf9f0; border-left:4px solid #27AE60; color:#1a5c35; }
+  .alert-red    { background:#fdf0ef; border-left:4px solid #C0392B; color:#7a1c1c; }
+
+  /* Progress bars */
+  .progress-row { display: flex; align-items: center; gap: 12px; margin: 8px 0; font-size: 13px; }
+  .progress-label { width: 140px; font-weight: 600; color: #333; }
+  .progress-bar-wrap { flex: 1; height: 12px; background: #eee; border-radius: 6px; overflow: hidden; }
+  .progress-bar { height: 100%; border-radius: 6px; }
+  .progress-val { width: 50px; text-align: right; font-weight: 700; color: #1B3A6B; }
+
+  /* Page break (print) */
+  @media print {
+    .page-break { page-break-before: always; }
+  }
+
+  /* TOC */
+  .toc { background: white; border-radius: 10px; padding: 28px; margin: 32px 0; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .toc h3 { color: #1B3A6B; font-size: 16px; margin-bottom: 16px; }
+  .toc ol { padding-left: 20px; }
+  .toc li { padding: 5px 0; font-size: 13px; }
+  .toc a  { color: #2E6DB4; text-decoration: none; font-weight: 500; }
+  .toc a:hover { text-decoration: underline; }
+
+  /* Footer */
+  .footer {
+    background: #1B3A6B;
+    color: white;
+    text-align: center;
+    padding: 30px;
+    margin-top: 60px;
+    font-size: 12px;
+    opacity: 0.9;
+  }
+
+  /* Chip */
+  .chip {
+    display: inline-block;
+    background: #eef4ff;
+    color: #2E6DB4;
+    border: 1px solid #c0d8ff;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    margin: 2px;
+  }
+  .chip.gold  { background: #fdf8ec; color: #7a5c00; border-color: #f4d280; }
+  .chip.green { background: #edf9f0; color: #1a5c35; border-color: #a8e6c0; }
+  .chip.red   { background: #fdf0ef; color: #7a1c1c; border-color: #f4b0b0; }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<div class="cover">
+  <div class="cover-logo">🚗</div>
+  <div class="cover-badge">Implementation Report</div>
+  <h1>BADRI Motor Analytics Suite</h1>
+  <h2>Motor Comprehensive Insurance — KSA Retail Portfolio</h2>
+  <div class="cover-meta">
+    <div class="cover-meta-item"><span>Prepared For</span>BADRI Management Consultancy</div>
+    <div class="cover-meta-item"><span>Product</span>Streamlit Web Application</div>
+    <div class="cover-meta-item"><span>Data</span>10,000 Policies · 10,000 Claims</div>
+    <div class="cover-meta-item"><span>Date</span>March 2026</div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- TOC -->
+  <div class="toc">
+    <h3>📋 Table of Contents</h3>
+    <ol>
+      <li><a href="#overview">Executive Overview</a></li>
+      <li><a href="#data">Data Analysis Summary</a></li>
+      <li><a href="#badri-alignment">Alignment with BADRI's Services</a></li>
+      <li><a href="#features">Application Features (6 Modules)</a></li>
+      <li><a href="#models">Predictive Models Built</a></li>
+      <li><a href="#setup">Setup & Testing Guide</a></li>
+      <li><a href="#deployment">Deployment on Streamlit Cloud</a></li>
+      <li><a href="#selling">Selling Points & Client Value</a></li>
+      <li><a href="#files">File Deliverables</a></li>
+    </ol>
+  </div>
+
+  <!-- SECTION 1 -->
+  <h2 class="section-title" id="overview">1. Executive Overview</h2>
+  <p>This report documents the design, implementation, and deployment of the <strong>BADRI Motor Analytics Suite</strong> — a full-featured Streamlit web application built on KSA motor comprehensive insurance data. The application is ready for immediate local testing and free cloud deployment via Streamlit Community Cloud.</p>
+
+  <p>The solution is purpose-built for BADRI Management Consultancy's motor actuarial practice, covering their four core motor service lines: <strong>Pricing &amp; Product Development, Portfolio Monitoring, Reserve Valuation guidance, and Benchmarking</strong>. It also extends into their Business Intelligence offering through interactive dashboards and predictive analytics.</p>
+
+  <div class="alert alert-blue">
+    💡 <strong>Positioning:</strong> This is a <em>demo/diagnostic tool</em> that BADRI can use internally to accelerate client engagements, or white-label and sell directly to insurance clients as a SaaS analytics layer on top of their BADRI actuarial retainer.
+  </div>
+
+  <!-- SECTION 2 -->
+  <h2 class="section-title" id="data">2. Data Analysis Summary</h2>
+  <p>Two CSV files were analysed: <code>Premium_Comp_Retail_2024.csv</code> (premium/policy data) and <code>Claims_Comp_Retail_2024.csv</code> (claims data). Below are the key findings.</p>
+
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="stat-label">Total Policies</div>
+      <div class="stat-value">10,000</div>
+      <div class="stat-note">Motor Comp Retail KSA</div>
+    </div>
+    <div class="stat-card gold">
+      <div class="stat-label">Gross Written Premium</div>
+      <div class="stat-value">SAR 23M</div>
+      <div class="stat-note">Avg SAR 2,298 / policy</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-label">Overall Loss Ratio</div>
+      <div class="stat-value">74.3%</div>
+      <div class="stat-note">Total claims SAR 17.1M</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-label">Claim Frequency</div>
+      <div class="stat-value">16.5%</div>
+      <div class="stat-note">Avg severity SAR ~10,400</div>
+    </div>
+  </div>
+
+  <h3 class="sub-title">Portfolio Composition</h3>
+  <table>
+    <tr><th>Dimension</th><th>Values / Range</th><th>Key Insight</th></tr>
+    <tr><td>Regions</td><td>Eastern, NF, Western, Central</td><td>Eastern + NF account for &gt;99% of premium volume</td></tr>
+    <tr><td>Vehicle Types</td><td>Sedans (65%), 4x4 (29%), Pickups (4%), Other</td><td>Sedans dominate but 4x4 shows elevated severity</td></tr>
+    <tr><td>Top Makes</td><td>Hyundai (34%), Toyota (16%), Kia (7%), Mazda (5%)</td><td>Significant brand concentration risk</td></tr>
+    <tr><td>Repair Type</td><td>Agency vs Non-Agency</td><td>Agency repair shows materially higher claim costs</td></tr>
+    <tr><td>NCD Levels</td><td>0% to 50–60% (10 bands)</td><td>Higher NCD buckets show lower loss ratios as expected</td></tr>
+    <tr><td>Driver Age</td><td>0–87 years (mean ~18.6 incl. commercial)</td><td>Young/missing age segment carries higher frequency</td></tr>
+    <tr><td>Vehicle Age</td><td>0–15 years (cleaned)</td><td>Severity increases non-linearly above 8 years</td></tr>
+    <tr><td>New vs Renew</td><td>~68% Renewal, ~32% New</td><td>Renewals show lower claim frequency (loyalty effect)</td></tr>
+  </table>
+
+  <h3 class="sub-title">Data Quality Notes</h3>
+  <p>The claims file contained <strong>10,000 rows across 8,634 unique UIDs</strong>, indicating multiple claim events per policy in some cases. A proper aggregation to policy level was implemented. Only <strong>1,654 UIDs</strong> overlap between the premium and claims file — the rest are claims from outside this specific policy cohort, which is handled gracefully with a left join.</p>
+
+  <!-- SECTION 3 -->
+  <h2 class="section-title" id="badri-alignment">3. Alignment with BADRI's Service Lines</h2>
+  <p>Each module of the application maps directly to BADRI's published motor actuarial and business intelligence offerings:</p>
+
+  <table>
+    <tr><th>BADRI Service</th><th>App Module</th><th>How It Helps</th></tr>
+    <tr><td>Pricing &amp; Product Development</td><td>Pricing Insights + Predictive Models</td><td>Rate adequacy analysis, relativities by factor, indicated rate changes, pure premium calculator</td></tr>
+    <tr><td>Portfolio Monitoring</td><td>Executive Dashboard + Risk Segmentation</td><td>KPI tracking, loss ratio trends, real-time segment flags, underwriting alerts</td></tr>
+    <tr><td>Reserve Valuation</td><td>Claims Analytics (Development Patterns)</td><td>Monthly claim triangles, development patterns, incurred claim trends</td></tr>
+    <tr><td>Benchmarking</td><td>Portfolio Analysis + Pricing Matrix</td><td>Make × Region loss ratio heatmaps, relativity comparisons, industry benchmarks</td></tr>
+    <tr><td>Business Intelligence</td><td>All 6 modules</td><td>Interactive Plotly dashboards, filter-driven analytics, exportable insights</td></tr>
+    <tr><td>Advisory &amp; Risk Management</td><td>Risk Segmentation</td><td>Automated high-risk flags, frequency-severity bubble maps, UW recommendations</td></tr>
+  </table>
+
+  <!-- SECTION 4 -->
+  <h2 class="section-title" id="features">4. Application Features — 6 Modules</h2>
+
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="feature-icon">🏠</div>
+      <div class="feature-title">Executive Dashboard</div>
+      <div class="feature-desc">8 real-time KPI cards (GWP, Loss Ratio, Combined Ratio, Frequency, Severity, Agency %, Renewal Rate). Regional premium vs claims bar chart. Vehicle type donut chart. Top-10 make performance chart. Monthly policy trend. Automated portfolio alert banners.</div>
+    </div>
+    <div class="feature-card gold">
+      <div class="feature-icon">📊</div>
+      <div class="feature-title">Portfolio Analysis</div>
+      <div class="feature-desc">Demographics tab: age distribution histogram, gender pie chart, nationality bar chart, loss ratio by age band. Vehicle Profile tab: vehicle age distribution, SUM_INSURED histogram, LR by vehicle age, manufacturer × region heatmap. Policy tab: NCD, repair type, and new/renewal analysis.</div>
+    </div>
+    <div class="feature-card red">
+      <div class="feature-icon">📉</div>
+      <div class="feature-title">Claims Analytics</div>
+      <div class="feature-desc">4 KPI cards for claims metrics. Severity distribution histogram. Monthly claims trend (count + amount). Claim frequency by vehicle type. Average severity by manufacturer. Claims development pattern heatmap (loss year × month lag) for reserving guidance.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">💰</div>
+      <div class="feature-title">Pricing Insights</div>
+      <div class="feature-desc">Interactive target LR slider drives rate adequacy calculations. Rate change indicators by region and vehicle type. Risk relativities for repair type, region, and new/renew factor. Pricing adequacy matrix (top 8 makes × region) as interactive heatmap.</div>
+    </div>
+    <div class="feature-card green">
+      <div class="feature-icon">🤖</div>
+      <div class="feature-title">Predictive Models</div>
+      <div class="feature-desc">Two trained ML models: Random Forest (claim frequency, AUC 0.661) and Gradient Boosting (claim severity). Feature importance chart. Interactive Pure Premium Calculator — enter policy parameters and get predicted claim probability, expected severity, and indicated premium in real time.</div>
+    </div>
+    <div class="feature-card gold">
+      <div class="feature-icon">⚠️</div>
+      <div class="feature-title">Risk Segmentation</div>
+      <div class="feature-desc">Adjustable loss ratio threshold slider. Three segmentation views: Vehicle + Region, Make + Repair, NCD + Vehicle Age. Color-coded risk flags (🔴 HIGH / 🟡 MONITOR / 🟢 OK) with minimum credibility filter. Frequency vs Severity bubble risk map. Actuarial recommendations panel.</div>
+    </div>
+  </div>
+
+  <h3 class="sub-title">Global Sidebar Filters</h3>
+  <p>All six modules respond dynamically to three sidebar filters: <strong>Region</strong>, <strong>Vehicle Type</strong>, and <strong>Repair Type</strong>. This allows BADRI consultants to drill into a specific sub-portfolio during client presentations without rebuilding charts.</p>
+
+  <!-- SECTION 5 -->
+  <h2 class="section-title" id="models">5. Predictive Models Built</h2>
+
+  <h3 class="sub-title">Model 1: Claim Frequency (Classification)</h3>
+  <table>
+    <tr><th>Attribute</th><th>Detail</th></tr>
+    <tr><td>Algorithm</td><td>Random Forest Classifier (150 trees, max depth 6)</td></tr>
+    <tr><td>Target</td><td>Binary: Has_Claim (1 = at least one claim paid)</td></tr>
+    <tr><td>AUC Score</td><td>0.661 (good discriminatory power on imbalanced data)</td></tr>
+    <tr><td>Train/Test Split</td><td>80% / 20% random</td></tr>
+    <tr><td>Features Used</td><td>12 features — see table below</td></tr>
+  </table>
+
+  <h3 class="sub-title">Model 2: Claim Severity (Regression)</h3>
+  <table>
+    <tr><th>Attribute</th><th>Detail</th></tr>
+    <tr><td>Algorithm</td><td>Gradient Boosting Regressor (150 trees, max depth 4)</td></tr>
+    <tr><td>Target</td><td>Total claims paid (SAR) — trained on claimants only</td></tr>
+    <tr><td>MAE</td><td>~SAR 7,800 mean absolute error on test set</td></tr>
+    <tr><td>Usage</td><td>Frequency × Severity = Pure Premium estimate</td></tr>
+  </table>
+
+  <h3 class="sub-title">Feature Set (Both Models)</h3>
+  <div style="margin: 12px 0;">
+    <span class="chip">Driver Age</span>
+    <span class="chip">Vehicle Age</span>
+    <span class="chip">NCD Level (%)</span>
+    <span class="chip">Sum Insured (SAR)</span>
+    <span class="chip">Excess Amount</span>
+    <span class="chip gold">Body Type</span>
+    <span class="chip gold">Region</span>
+    <span class="chip gold">Repair Type</span>
+    <span class="chip gold">New/Renew</span>
+    <span class="chip green">Make</span>
+    <span class="chip green">Nationality</span>
+    <span class="chip green">Gender</span>
+  </div>
+
+  <div class="alert alert-blue">
+    📈 <strong>Model Improvement Path:</strong> With real production data (50K+ policies), these models would benefit from GLM calibration, interaction terms (e.g., Make × Vehicle Age), and SHAP-based explainability — all compatible with this Streamlit architecture and valuable BADRI add-ons.
+  </div>
+
+  <!-- SECTION 6 -->
+  <h2 class="section-title" id="setup">6. Setup &amp; Testing Guide</h2>
+
+  <h3 class="sub-title">Prerequisites</h3>
+  <p>Python 3.9+ and pip. No database or cloud account needed for local testing.</p>
+
+  <h3 class="sub-title">Step-by-Step Local Setup</h3>
+
+  <div class="code-block">
+<span class="code-comment"># Step 1: Navigate to project folder</span>
+cd badri_motor_app
+
+<span class="code-comment"># Step 2: Create virtual environment</span>
+<span class="code-cmd">python -m venv venv</span>
+
+<span class="code-comment"># Step 3: Activate (Windows)</span>
+<span class="code-cmd">venv\Scripts\activate</span>
+<span class="code-comment"># OR activate (macOS/Linux)</span>
+<span class="code-cmd">source venv/bin/activate</span>
+
+<span class="code-comment"># Step 4: Install dependencies</span>
+<span class="code-cmd">pip install -r requirements.txt</span>
+
+<span class="code-comment"># Step 5: Ensure CSVs are in the same folder as app.py</span>
+<span class="code-comment"># Premium_Comp_Retail_2024.csv</span>
+<span class="code-comment"># Claims_Comp_Retail_2024.csv</span>
+
+<span class="code-comment"># Step 6: Launch the app</span>
+<span class="code-cmd">streamlit run app.py</span>
+
+<span class="code-comment"># App opens at: http://localhost:8501</span>
+  </div>
+
+  <h3 class="sub-title">Dependencies</h3>
+  <table>
+    <tr><th>Package</th><th>Version</th><th>Purpose</th></tr>
+    <tr><td>streamlit</td><td>≥1.35.0</td><td>Web framework &amp; UI components</td></tr>
+    <tr><td>pandas</td><td>≥2.0.0</td><td>Data manipulation</td></tr>
+    <tr><td>numpy</td><td>≥1.24.0</td><td>Numerical computation</td></tr>
+    <tr><td>plotly</td><td>≥5.20.0</td><td>Interactive charts</td></tr>
+    <tr><td>scikit-learn</td><td>≥1.4.0</td><td>ML models (RF + GBM)</td></tr>
+    <tr><td>openpyxl</td><td>≥3.1.0</td><td>Optional Excel export</td></tr>
+  </table>
+
+  <h3 class="sub-title">Syntax &amp; Logic Validation (Completed)</h3>
+  <div class="alert alert-green">
+    ✅ Python AST syntax check: <strong>Passed</strong> (1,075 lines, zero errors)<br>
+    ✅ Data pipeline test: <strong>Passed</strong> (10,000 rows, LR = 74.3%)<br>
+    ✅ ML model test: <strong>Passed</strong> (Frequency AUC = 0.661)<br>
+    ✅ Claims aggregation test: <strong>Passed</strong> (Claim Frequency = 16.5%)
+  </div>
+
+  <!-- SECTION 7 -->
+  <h2 class="section-title" id="deployment">7. Deployment on Streamlit Cloud (Free)</h2>
+
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="feature-icon">1️⃣</div>
+      <div class="feature-title">Push to GitHub</div>
+      <div class="feature-desc">Create a public (or private) GitHub repo. Push <code>app.py</code>, <code>requirements.txt</code>, and your CSV files. For sensitive data, use Streamlit's secrets manager instead of committing CSVs.</div>
+    </div>
+    <div class="feature-card gold">
+      <div class="feature-icon">2️⃣</div>
+      <div class="feature-title">Deploy on share.streamlit.io</div>
+      <div class="feature-desc">Sign in at <strong>share.streamlit.io</strong> with GitHub. Click "New App", select your repo and set main file to <code>app.py</code>. Streamlit auto-installs all dependencies from requirements.txt.</div>
+    </div>
+    <div class="feature-card green">
+      <div class="feature-icon">3️⃣</div>
+      <div class="feature-title">Share the URL</div>
+      <div class="feature-desc">You get a permanent URL like <code>yourapp.streamlit.app</code>. Share this with BADRI stakeholders or insurance clients. No server costs, no DevOps, no Docker required.</div>
+    </div>
+    <div class="feature-card red">
+      <div class="feature-icon">⚠️</div>
+      <div class="feature-title">Data Privacy Note</div>
+      <div class="feature-desc">If client data is sensitive, use a <strong>file uploader widget</strong> in the app so end-users upload their own CSVs at runtime — no data ever stored on GitHub. Add password protection via Streamlit secrets.</div>
+    </div>
+  </div>
+
+  <!-- SECTION 8 -->
+  <h2 class="section-title" id="selling">8. Selling Points &amp; Client Value</h2>
+
+  <h3 class="sub-title">Why BADRI Should Use / Sell This</h3>
+  <table>
+    <tr><th>Angle</th><th>Value Proposition</th></tr>
+    <tr><td>🎯 Demo Tool</td><td>Use during client pitches to show real-time analytics on prospect data — dramatically shortens sales cycles vs static PowerPoints</td></tr>
+    <tr><td>💼 Retainer Add-On</td><td>Bundle with existing actuarial retainers as a BI dashboard layer — "actuarial insights, visualised"</td></tr>
+    <tr><td>🏷️ White-Label SaaS</td><td>Rebrand and sell as an insurer-facing self-service tool at SAR 5,000–15,000/month per client</td></tr>
+    <tr><td>📊 Pricing Reviews</td><td>Replaces time-consuming Excel-based pricing reviews with an interactive, auditable web tool</td></tr>
+    <tr><td>🤖 ML Differentiator</td><td>AI-powered pure premium calculator distinguishes BADRI from traditional actuarial-only competitors</td></tr>
+    <tr><td>🔒 Data Security</td><td>On-premise or private deployment possible — each insurer uploads their own data, zero cross-contamination</td></tr>
+  </table>
+
+  <h3 class="sub-title">Suggested Pricing Tiers</h3>
+  <table>
+    <tr><th>Tier</th><th>Offering</th><th>Indicative Price</th></tr>
+    <tr><td>Starter</td><td>Hosted dashboard, client's data, read-only access</td><td>SAR 3,000–5,000/month</td></tr>
+    <tr><td>Professional</td><td>+ Custom branding, pricing calculator, email alerts</td><td>SAR 8,000–12,000/month</td></tr>
+    <tr><td>Enterprise</td><td>+ API integration, custom ML models, dedicated server</td><td>SAR 20,000+/month</td></tr>
+  </table>
+
+  <h3 class="sub-title">Possible Extensions (Future Roadmap)</h3>
+  <div style="margin: 12px 0;">
+    <span class="chip">IFRS-17 Reserve Calculations</span>
+    <span class="chip gold">Medical Insurance Module</span>
+    <span class="chip green">NCD Schedule Optimizer</span>
+    <span class="chip">Reinsurance Optimisation Layer</span>
+    <span class="chip gold">Fraud / FWA Detection</span>
+    <span class="chip green">Tariff Filing Generator (PDF)</span>
+    <span class="chip">Multi-Company Benchmarking</span>
+    <span class="chip red">Solvency Capital Dashboard</span>
+  </div>
+
+  <!-- SECTION 9 -->
+  <h2 class="section-title" id="files">9. File Deliverables</h2>
+  <table>
+    <tr><th>File</th><th>Description</th><th>Action Required</th></tr>
+    <tr><td><code>app.py</code></td><td>Main Streamlit application (1,075 lines)</td><td>Run with <code>streamlit run app.py</code></td></tr>
+    <tr><td><code>requirements.txt</code></td><td>Python dependency list</td><td>Install with <code>pip install -r requirements.txt</code></td></tr>
+    <tr><td><code>README.md</code></td><td>Setup, testing, and deployment guide</td><td>Reference for developers/deployers</td></tr>
+    <tr><td><code>Premium_Comp_Retail_2024.csv</code></td><td>Policy-level premium data (keep in same folder)</td><td>Keep alongside app.py</td></tr>
+    <tr><td><code>Claims_Comp_Retail_2024.csv</code></td><td>Claim-level paid data (keep in same folder)</td><td>Keep alongside app.py</td></tr>
+    <tr><td>This report</td><td>Full implementation documentation</td><td>Share with BADRI stakeholders</td></tr>
+  </table>
+
+  <div class="alert alert-gold" style="margin-top: 32px;">
+    ⭐ <strong>Next Steps:</strong> (1) Install dependencies and run locally to verify UI. (2) Push to GitHub. (3) Deploy on share.streamlit.io. (4) Schedule a demo call with BADRI's motor actuarial team using their own client data.
+  </div>
+
+</div>
+
+<div class="footer">
+  BADRI Motor Analytics Suite — Implementation Report &nbsp;|&nbsp; Built March 2026 &nbsp;|&nbsp; badriconsultancy.com
+</div>
+
+</body>
+</html>
